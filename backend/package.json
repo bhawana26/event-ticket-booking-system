@@ -14,6 +14,7 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "jest",
+    "test:postgres": "jest --runInBand bookings.postgres.e2e.spec.ts",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "prisma:generate": "prisma generate",

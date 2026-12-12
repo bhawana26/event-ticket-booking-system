@@ -7,18 +7,29 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AddSeatsDto, CreateBookingDto } from '../bookings/booking.dto';
+import { BookingView } from '../bookings/bookings.repository';
+import { BookingsService } from '../bookings/bookings.service';
 import { AdminOnlyGuard } from './admin-only.guard';
 import { CreateEventDto, SearchEventsDto } from './event.dto';
 import { EventView } from './events.repository';
 import { EventsService } from './events.service';
 
+interface AuthenticatedRequest {
+  user: { sub: string };
+}
+
 @Controller('events')
 @UseGuards(JwtAuthGuard)
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly bookings: BookingsService,
+  ) {}
 
   @Post()
   @UseGuards(AdminOnlyGuard)
@@ -39,6 +50,24 @@ export class EventsController {
   @UseGuards(AdminOnlyGuard)
   async delete(@Param('id') id: string): Promise<void> {
     await this.events.delete(id);
+  }
+
+  @Post(':id/book')
+  book(
+    @Param('id') id: string,
+    @Body() input: CreateBookingDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<BookingView> {
+    return this.bookings.create(request.user.sub, id, input.tickets);
+  }
+
+  @Post(':id/add-seats')
+  @UseGuards(AdminOnlyGuard)
+  addSeats(
+    @Param('id') id: string,
+    @Body() input: AddSeatsDto,
+  ): Promise<EventView> {
+    return this.bookings.addSeats(id, input.seats);
   }
 
   @Get('search')

@@ -7,6 +7,8 @@ import { configureApp } from '../configure-app';
 import { PrismaService } from '../prisma/prisma.service';
 import { USER_REPOSITORY } from '../auth/auth.service';
 import { InMemoryUserRepository } from '../auth/in-memory-user.repository';
+import { BOOKINGS_REPOSITORY } from './bookings.repository';
+import { InMemoryBookingsRepository } from './in-memory-bookings.repository';
 import { EVENT_REPOSITORY, EventView } from '../events/events.repository';
 import { InMemoryEventsRepository } from '../events/in-memory-events.repository';
 
@@ -14,6 +16,7 @@ describe('Bookings API', () => {
   let app: INestApplication;
   let endpoint: string;
   let eventsRepository: InMemoryEventsRepository;
+  let bookingsRepository: InMemoryBookingsRepository;
 
   const firstUserId = '00000000-0000-4000-8000-000000000001';
   const secondUserId = '00000000-0000-4000-8000-000000000002';
@@ -29,6 +32,8 @@ describe('Bookings API', () => {
       .useClass(InMemoryUserRepository)
       .overrideProvider(EVENT_REPOSITORY)
       .useClass(InMemoryEventsRepository)
+      .overrideProvider(BOOKINGS_REPOSITORY)
+      .useClass(InMemoryBookingsRepository)
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
@@ -40,6 +45,9 @@ describe('Bookings API', () => {
     const address = app.getHttpServer().address() as AddressInfo;
     endpoint = `http://127.0.0.1:${address.port}/api`;
     eventsRepository = app.get(EVENT_REPOSITORY) as InMemoryEventsRepository;
+    bookingsRepository = app.get(
+      BOOKINGS_REPOSITORY,
+    ) as InMemoryBookingsRepository;
   });
 
   afterAll(async () => {
@@ -48,6 +56,7 @@ describe('Bookings API', () => {
 
   beforeEach(() => {
     eventsRepository.reset();
+    bookingsRepository.reset();
   });
 
   function jwtSecret(): string {
@@ -200,8 +209,8 @@ describe('Bookings API', () => {
   });
 
   it('stores the booking-time total price and CONFIRMED status', async () => {
-    eventsRepository.seed(testEvent(firstEventId));
-    const created = await book(firstEventId, 2);
+    eventsRepository.seed(testEvent(firstEventId, { ticketPrice: 19.99 }));
+    const created = await book(firstEventId, 3);
     const booking = (await responseBody(created)) as {
       id: string;
       totalPrice: number | string;
@@ -209,7 +218,7 @@ describe('Bookings API', () => {
     };
 
     expect(created.status).toBe(201);
-    expect(Number(booking.totalPrice)).toBe(150);
+    expect(Number(booking.totalPrice)).toBe(59.97);
     expect(booking.status).toBe('CONFIRMED');
 
     const updatedEvent = await request(`/events/${firstEventId}`, {
@@ -236,7 +245,7 @@ describe('Bookings API', () => {
         status: 'CONFIRMED',
       }),
     );
-    expect(Number(storedBooking?.totalPrice)).toBe(150);
+    expect(Number(storedBooking?.totalPrice)).toBe(59.97);
   });
 
   it('allows only one of two simultaneous bookings for the last seat', async () => {
@@ -308,6 +317,7 @@ describe('Bookings API', () => {
       role: 'ADMIN',
       body: {
         ...testEvent(firstEventId),
+        availableSeats: 4,
         startsAt: '2000-05-10T18:00:00.000Z',
       },
     });
