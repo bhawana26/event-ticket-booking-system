@@ -3,7 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { Brand } from './Brand'
 
 export function ProtectedLayout() {
-  const { accessToken, signOut } = useAuth()
+  const { accessToken, role, signOut } = useAuth()
   const navigate = useNavigate()
 
   if (!accessToken) {
@@ -46,6 +46,20 @@ export function ProtectedLayout() {
             >
               My bookings
             </NavLink>
+            {role === 'ADMIN' && (
+              <NavLink
+                className={({ isActive }) =>
+                  `focus-ring rounded-full px-3 py-2 text-sm font-semibold transition ${
+                    isActive
+                      ? 'bg-[#e8ede5] text-[#173b35]'
+                      : 'text-[#68766d] hover:bg-[#f3f0e8] hover:text-[#173b35]'
+                  }`
+                }
+                to="/admin"
+              >
+                Admin
+              </NavLink>
+            )}
           </nav>
           <button
             className="focus-ring rounded-full border border-[#d9ded6] px-4 py-2 text-sm font-semibold text-[#29443c] transition hover:border-[#c55c3d] hover:text-[#a54831]"

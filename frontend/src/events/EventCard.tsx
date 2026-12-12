@@ -44,12 +44,16 @@ export function EventCard({
     return () => window.clearTimeout(timeout)
   }, [startsAtTimestamp])
 
-  const month = new Intl.DateTimeFormat('en-US', { month: 'short' })
+  const month = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  })
     .format(startsAt)
     .toUpperCase()
-  const day = new Intl.DateTimeFormat('en-US', { day: '2-digit' }).format(
-    startsAt,
-  )
+  const day = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(startsAt)
   const fullDate = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
     month: 'long',
@@ -57,6 +61,7 @@ export function EventCard({
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
   }).format(startsAt)
   const palette =
     artworkPalettes[
