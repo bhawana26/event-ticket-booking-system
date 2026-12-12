@@ -1,4 +1,12 @@
-import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtTokenService } from './jwt-token.service';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
@@ -37,6 +45,7 @@ export interface UserRepository {
 
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
+  compare(password: string, passwordHash: string): Promise<boolean>;
 }
 
 @Injectable()
@@ -46,6 +55,7 @@ export class AuthService {
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(PASSWORD_HASHER) private readonly passwordHasher: PasswordHasher,
+    @Optional() private readonly jwtTokens?: JwtTokenService,
   ) {}
 
   async register(input: RegisterInput): Promise<StoredUser> {
@@ -69,8 +79,22 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<LoginResult> {
-    void input;
-    return undefined as unknown as LoginResult;
+    const user = await this.users.findByEmail(input.email.trim().toLowerCase());
+    const passwordMatches = user
+      ? await this.passwordHasher.compare(input.password, user.passwordHash)
+      : false;
+
+    if (!user || !passwordMatches) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    if (!this.jwtTokens) {
+      throw new Error('JWT token service is not configured');
+    }
+
+    return {
+      accessToken: this.jwtTokens.sign({ id: user.id, role: user.role }),
+    };
   }
 }
 

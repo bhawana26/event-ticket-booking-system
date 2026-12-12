@@ -11,7 +11,8 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   findByEmail(email: string): Promise<StoredUser | null> {
-    void email;
-    return undefined as unknown as Promise<StoredUser | null>;
+    return this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+    });
   }
 }

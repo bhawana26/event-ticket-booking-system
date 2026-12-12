@@ -3,7 +3,7 @@ import { AuthService, LoginResult, StoredUser } from './auth.service';
 import { LoginDto } from './login.dto';
 import { RegisterDto } from './register.dto';
 
-@Controller('api/auth')
+@Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 

@@ -3,12 +3,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AddressInfo } from 'node:net';
 import { createHmac } from 'node:crypto';
 import { AppModule } from '../app.module';
+import { configureApp } from '../configure-app';
 import { InMemoryUserRepository } from './in-memory-user.repository';
 import { USER_REPOSITORY } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
-@Controller('api/test')
+@Controller('test')
 class ProtectedTestController {
   @Get('protected')
   @UseGuards(JwtAuthGuard)
@@ -36,6 +37,7 @@ describe('POST /api/auth/login', () => {
       .compile();
 
     app = testingModule.createNestApplication();
+    configureApp(app);
     await app.listen(0);
 
     const address = app.getHttpServer().address() as AddressInfo;

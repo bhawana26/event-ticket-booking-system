@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AddressInfo } from 'node:net';
 import { AppModule } from '../app.module';
+import { configureApp } from '../configure-app';
 import { AuthService, USER_REPOSITORY } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { InMemoryUserRepository } from './in-memory-user.repository';
@@ -21,6 +22,7 @@ describe('POST /api/auth/register', () => {
       .compile();
 
     app = testingModule.createNestApplication();
+    configureApp(app);
     await app.listen(0);
 
     const address = app.getHttpServer().address() as AddressInfo;

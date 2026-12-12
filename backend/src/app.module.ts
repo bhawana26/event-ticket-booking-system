@@ -2,6 +2,8 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller';
 import { BcryptPasswordHasher } from './auth/bcrypt-password.hasher';
+import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { JwtTokenService } from './auth/jwt-token.service';
 import { PrismaUserRepository } from './auth/prisma-user.repository';
 import {
 	AuthService,
@@ -15,6 +17,8 @@ import { PrismaService } from './prisma/prisma.service';
 	providers: [
 		AuthService,
 		{ provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
+		JwtTokenService,
+		JwtAuthGuard,
 		PrismaService,
 		PrismaUserRepository,
 		{ provide: USER_REPOSITORY, useExisting: PrismaUserRepository },
@@ -23,5 +27,6 @@ import { PrismaService } from './prisma/prisma.service';
 			useFactory: () => new ValidationPipe({ transform: true, whitelist: true }),
 		},
 	],
+	exports: [JwtAuthGuard, JwtTokenService],
 })
 export class AppModule {}
