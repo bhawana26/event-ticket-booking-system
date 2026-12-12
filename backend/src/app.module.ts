@@ -4,6 +4,9 @@ import { AuthController } from './auth/auth.controller';
 import { BcryptPasswordHasher } from './auth/bcrypt-password.hasher';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { JwtTokenService } from './auth/jwt-token.service';
+import { AdminOnlyGuard } from './events/admin-only.guard';
+import { EventsController } from './events/events.controller';
+import { EventsService } from './events/events.service';
 import { PrismaUserRepository } from './auth/prisma-user.repository';
 import {
 	AuthService,
@@ -13,12 +16,14 @@ import {
 import { PrismaService } from './prisma/prisma.service';
 
 @Module({
-	controllers: [AuthController],
+	controllers: [AuthController, EventsController],
 	providers: [
 		AuthService,
 		{ provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
 		JwtTokenService,
 		JwtAuthGuard,
+		AdminOnlyGuard,
+		EventsService,
 		PrismaService,
 		PrismaUserRepository,
 		{ provide: USER_REPOSITORY, useExisting: PrismaUserRepository },
