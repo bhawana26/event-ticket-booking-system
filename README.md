@@ -158,6 +158,14 @@ Set `DATABASE_URL` and `JWT_SECRET` in the Render service's environment settings
 
 Set the Vercel project's root directory to `frontend/`, build command to `npm run build`, and output directory to `dist`. Before deploying, replace `https://your-render-service.onrender.com` in [vercel.json](./frontend/vercel.json) with the actual Render service origin. The rewrites send `/api/*` requests to Render and route other paths to the SPA entry point.
 
+## Live Demo 
+
+Frontend: https://event-ticket-booking-system-gold-kappa.vercel.app
+Backend API: https://event-ticket-booking-system-1-ey59.onrender.com/api
+
+Hosted on free plans, so the first request may take about a minute.
+The free database expires 30 days after creation.
+
 ## API
 
 The API base path is `/api`. Send `Authorization: Bearer <access-token>` for protected routes. Registration and login are public; event and booking routes require a JWT. Admin event mutations are also guarded by the backend's admin-role guard.
