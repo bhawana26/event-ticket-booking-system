@@ -32,6 +32,9 @@ jobs:
       - name: Lint (check only)
         run: npm run lint
 
+      - name: Set test JWT secret
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - name: Run tests
         run: npm test -- --ci --runInBand
 

@@ -9,4 +9,9 @@ export class PrismaUserRepository implements UserRepository {
   create(input: CreateUserInput): Promise<StoredUser> {
     return this.prisma.user.create({ data: input });
   }
+
+  findByEmail(email: string): Promise<StoredUser | null> {
+    void email;
+    return undefined as unknown as Promise<StoredUser | null>;
+  }
 }

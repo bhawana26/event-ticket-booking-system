@@ -19,4 +19,8 @@ export class InMemoryUserRepository implements UserRepository {
     this.users.set(key, user);
     return user;
   }
+
+  async findByEmail(email: string): Promise<StoredUser | null> {
+    return this.users.get(email.toLowerCase()) ?? null;
+  }
 }

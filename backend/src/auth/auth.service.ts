@@ -8,6 +8,15 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginResult {
+  accessToken: string;
+}
+
 export interface CreateUserInput {
   email: string;
   passwordHash: string;
@@ -23,6 +32,7 @@ export interface StoredUser {
 
 export interface UserRepository {
   create(input: CreateUserInput): Promise<StoredUser>;
+  findByEmail(email: string): Promise<StoredUser | null>;
 }
 
 export interface PasswordHasher {
@@ -56,6 +66,11 @@ export class AuthService {
       );
       throw error;
     }
+  }
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    void input;
+    return undefined as unknown as LoginResult;
   }
 }
 
