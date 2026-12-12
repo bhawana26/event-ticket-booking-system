@@ -143,6 +143,21 @@ On macOS or Linux, use `npm run user:promote-admin -- admin@example.com`. Replac
 
 `npm run seed:events` creates the sample events if their stable demo codes are absent and updates only the scheduled time of matching seeded events. It does not delete existing data. The same command works on Windows as `npm.cmd run seed:events`.
 
+## Deployment
+
+### Backend on Render
+
+Create a Render web service with `backend/` as its root directory:
+
+- **Build command:** `npm ci && npm run prisma:generate && npm run build`
+- **Start command:** `npm run start:prod`
+
+Set `DATABASE_URL` and `JWT_SECRET` in the Render service's environment settings. Apply Prisma migrations to the production database with `npx prisma migrate deploy` before serving traffic. The backend listens on Render's `PORT` environment variable, falling back to port `3000` for local development.
+
+### Frontend on Vercel
+
+Set the Vercel project's root directory to `frontend/`, build command to `npm run build`, and output directory to `dist`. Before deploying, replace `https://your-render-service.onrender.com` in [vercel.json](./frontend/vercel.json) with the actual Render service origin. The rewrites send `/api/*` requests to Render and route other paths to the SPA entry point.
+
 ## API
 
 The API base path is `/api`. Send `Authorization: Bearer <access-token>` for protected routes. Registration and login are public; event and booking routes require a JWT. Admin event mutations are also guarded by the backend's admin-role guard.
