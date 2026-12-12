@@ -47,6 +47,12 @@ export class InMemoryBookingsRepository implements BookingsRepository {
       id: randomUUID(),
       userId,
       eventId,
+      event: {
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        startsAt: event.startsAt,
+      },
       ticketCount: tickets,
       totalPrice: (event.ticketPrice * tickets).toFixed(2),
       bookedAt: new Date().toISOString(),

@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import type { BookingView } from '../bookings/types'
 import { ApiError, apiClient } from '../lib/apiClient'
+import { formatInr, multiplyPrice } from '../lib/currency'
 import { EventCard } from '../events/EventCard'
 import type { EventView } from '../events/types'
 
@@ -98,6 +100,10 @@ export function EventsPage() {
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [eventToBook, setEventToBook] = useState<EventView | null>(null)
+  const [ticketCount, setTicketCount] = useState(1)
+  const [booking, setBooking] = useState(false)
+  const [bookingError, setBookingError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -157,7 +163,59 @@ export function EventsPage() {
     setReloadKey((key) => key + 1)
   }
 
+  function openBooking(event: EventView) {
+    setEventToBook(event)
+    setTicketCount(1)
+    setBookingError('')
+  }
+
+  function closeBooking() {
+    if (booking) {
+      return
+    }
+    setEventToBook(null)
+    setBookingError('')
+  }
+
+  async function confirmBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (
+      !eventToBook ||
+      booking ||
+      !Number.isInteger(ticketCount) ||
+      ticketCount < 1 ||
+      ticketCount > eventToBook.availableSeats ||
+      new Date(eventToBook.startsAt).getTime() <= Date.now()
+    ) {
+      return
+    }
+
+    setBooking(true)
+    setBookingError('')
+    try {
+      await apiClient.post<BookingView>(`/events/${eventToBook.id}/book`, {
+        tickets: ticketCount,
+      })
+      setEventToBook(null)
+      setLoading(true)
+      setErrorMessage('')
+      setReloadKey((key) => key + 1)
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        signOut()
+        navigate('/login', { replace: true })
+        return
+      }
+      setBookingError(getErrorMessage(error))
+    } finally {
+      setBooking(false)
+    }
+  }
+
   const filtered = hasActiveFilters(appliedFilters)
+  const totalPrice = eventToBook
+    ? formatInr(multiplyPrice(eventToBook.ticketPrice, ticketCount))
+    : ''
 
   return (
     <div className="space-y-8 sm:space-y-10">
@@ -393,10 +451,102 @@ export function EventsPage() {
         <section aria-label="Upcoming events">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {events.map((event) => (
-              <EventCard event={event} key={event.id} />
+              <EventCard
+                booking={booking && eventToBook?.id === event.id}
+                event={event}
+                key={event.id}
+                onBook={openBooking}
+              />
             ))}
           </div>
         </section>
+      )}
+
+      {eventToBook && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#173b35]/55 p-4">
+          <section
+            aria-labelledby="booking-dialog-title"
+            aria-modal="true"
+            className="w-full max-w-md rounded-[1.5rem] border border-[#e7e2d9] bg-[#fffdf8] p-6 shadow-2xl sm:p-8"
+            role="dialog"
+          >
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b35539]">
+              Reserve your seats
+            </p>
+            <h2
+              className="mt-2 font-serif text-3xl font-medium tracking-[-0.04em] text-[#173b35]"
+              id="booking-dialog-title"
+            >
+              {eventToBook.name}
+            </h2>
+            <p className="mt-2 text-sm text-[#68766d]">
+              {eventToBook.venue} · {formatInr(eventToBook.ticketPrice)} per
+              ticket
+            </p>
+
+            <form className="mt-6 space-y-5" onSubmit={confirmBooking}>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-[#52645a]">
+                  Number of tickets
+                </span>
+                <input
+                  autoFocus
+                  className="focus-ring w-full rounded-xl border border-[#e1e3db] bg-white px-3.5 py-3 text-sm text-[#173b35] focus:border-[#809385]"
+                  max={eventToBook.availableSeats}
+                  min="1"
+                  onChange={(inputEvent) =>
+                    setTicketCount(Number(inputEvent.target.value))
+                  }
+                  required
+                  step="1"
+                  type="number"
+                  value={ticketCount}
+                />
+              </label>
+
+              <div className="flex items-center justify-between border-t border-[#eee9df] pt-4">
+                <span className="text-sm font-semibold text-[#68766d]">
+                  Total price
+                </span>
+                <span className="text-xl font-bold text-[#173b35]">
+                  {totalPrice}
+                </span>
+              </div>
+
+              {bookingError && (
+                <p className="rounded-xl border border-[#efd1c8] bg-[#fff3ee] px-4 py-3 text-sm text-[#873e2e]" role="alert">
+                  {bookingError}
+                </p>
+              )}
+
+              <p className="text-sm text-[#68766d]">
+                Confirm booking of {ticketCount} {ticketCount === 1 ? 'ticket' : 'tickets'}?
+              </p>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  className="focus-ring rounded-xl border border-[#d9ded6] px-4 py-3 text-sm font-semibold text-[#29443c] transition hover:border-[#c55c3d] disabled:opacity-60"
+                  disabled={booking}
+                  onClick={closeBooking}
+                  type="button"
+                >
+                  Go back
+                </button>
+                <button
+                  className="focus-ring rounded-xl bg-[#173b35] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#245247] disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={
+                    booking ||
+                    !Number.isInteger(ticketCount) ||
+                    ticketCount < 1 ||
+                    ticketCount > eventToBook.availableSeats
+                  }
+                  type="submit"
+                >
+                  {booking ? 'Confirming...' : 'Confirm booking'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </div>
   )

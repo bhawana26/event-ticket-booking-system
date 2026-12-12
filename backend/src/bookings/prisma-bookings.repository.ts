@@ -46,7 +46,13 @@ export class PrismaBookingsRepository implements BookingsRepository {
 
       const event = await transaction.event.findUniqueOrThrow({
         where: { id: eventId },
-        select: { ticketPrice: true },
+        select: {
+          ticketPrice: true,
+          name: true,
+          venue: true,
+          category: true,
+          startsAt: true,
+        },
       });
       const totalPrice = event.ticketPrice.mul(tickets);
       const booking = await transaction.booking.create({
@@ -59,7 +65,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
         },
       });
 
-      return toBookingView(booking);
+      return toBookingView(booking, event);
     });
   }
 
@@ -67,8 +73,18 @@ export class PrismaBookingsRepository implements BookingsRepository {
     const bookings = await this.prisma.booking.findMany({
       where: { userId },
       orderBy: { bookedAt: 'desc' },
+      include: {
+        event: {
+          select: {
+            name: true,
+            venue: true,
+            category: true,
+            startsAt: true,
+          },
+        },
+      },
     });
-    return bookings.map(toBookingView);
+    return bookings.map((booking) => toBookingView(booking, booking.event));
   }
 
   async cancel(bookingId: string, userId: string): Promise<BookingView> {
@@ -114,8 +130,18 @@ export class PrismaBookingsRepository implements BookingsRepository {
 
       const cancelledBooking = await transaction.booking.findUniqueOrThrow({
         where: { id: bookingId },
+        include: {
+          event: {
+            select: {
+              name: true,
+              venue: true,
+              category: true,
+              startsAt: true,
+            },
+          },
+        },
       });
-      return toBookingView(cancelledBooking);
+      return toBookingView(cancelledBooking, cancelledBooking.event);
     });
   }
 
@@ -144,11 +170,25 @@ export class PrismaBookingsRepository implements BookingsRepository {
   }
 }
 
-function toBookingView(booking: PrismaBooking): BookingView {
+function toBookingView(
+  booking: PrismaBooking,
+  event: {
+    name: string;
+    venue: string;
+    category: string;
+    startsAt: Date;
+  },
+): BookingView {
   return {
     id: booking.id,
     userId: booking.userId,
     eventId: booking.eventId,
+    event: {
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      startsAt: event.startsAt.toISOString(),
+    },
     ticketCount: booking.ticketCount,
     totalPrice: booking.totalPrice.toFixed(2),
     bookedAt: booking.bookedAt.toISOString(),

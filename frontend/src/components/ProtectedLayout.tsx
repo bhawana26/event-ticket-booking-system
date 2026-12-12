@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { Brand } from './Brand'
 
@@ -18,8 +18,35 @@ export function ProtectedLayout() {
   return (
     <div className="min-h-svh bg-[#f3f0e8]">
       <header className="border-b border-[#e4e0d6] bg-[#fffdf8]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
           <Brand />
+          <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-3">
+            <NavLink
+              className={({ isActive }) =>
+                `focus-ring rounded-full px-3 py-2 text-sm font-semibold transition ${
+                  isActive
+                    ? 'bg-[#e8ede5] text-[#173b35]'
+                    : 'text-[#68766d] hover:bg-[#f3f0e8] hover:text-[#173b35]'
+                }`
+              }
+              end
+              to="/"
+            >
+              Events
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `focus-ring rounded-full px-3 py-2 text-sm font-semibold transition ${
+                  isActive
+                    ? 'bg-[#e8ede5] text-[#173b35]'
+                    : 'text-[#68766d] hover:bg-[#f3f0e8] hover:text-[#173b35]'
+                }`
+              }
+              to="/bookings"
+            >
+              My bookings
+            </NavLink>
+          </nav>
           <button
             className="focus-ring rounded-full border border-[#d9ded6] px-4 py-2 text-sm font-semibold text-[#29443c] transition hover:border-[#c55c3d] hover:text-[#a54831]"
             onClick={handleSignOut}

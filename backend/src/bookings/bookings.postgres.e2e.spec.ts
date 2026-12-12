@@ -140,7 +140,47 @@ describe('Bookings API with PostgreSQL', () => {
       ),
     );
 
-    expect(responses.filter(isSuccessful)).toHaveLength(1);
+    const successfulResponses = responses.filter(isSuccessful);
+    expect(successfulResponses).toHaveLength(1);
+    const successfulBooking = successfulResponses[0];
+    if (!successfulBooking) {
+      throw new Error('Expected one successful booking response');
+    }
+    const createdBooking = (await successfulBooking.json()) as {
+      id: string;
+      event: {
+        name: string;
+        venue: string;
+        category: string;
+        startsAt: string;
+      };
+    };
+    const persistedEvent = await prisma.event.findUniqueOrThrow({
+      where: { id: eventId },
+    });
+    expect(createdBooking.event).toEqual({
+      name: persistedEvent.name,
+      venue: persistedEvent.venue,
+      category: persistedEvent.category,
+      startsAt: persistedEvent.startsAt.toISOString(),
+    });
+
+    const myBookings = await request('/bookings/me', userIds[0]);
+    const bookings = (await myBookings.json()) as Array<{
+      id: string;
+      event: typeof createdBooking.event;
+    }>;
+    expect(myBookings.status).toBe(200);
+    const myBooking = bookings[0];
+    if (!myBooking) {
+      throw new Error('Expected the current user booking in the response');
+    }
+    expect(myBooking).toEqual(
+      expect.objectContaining({
+        id: createdBooking.id,
+        event: createdBooking.event,
+      }),
+    );
     expect(await prisma.booking.count({ where: { eventId } })).toBe(1);
     expect(
       (await prisma.event.findUniqueOrThrow({ where: { id: eventId } }))
@@ -154,7 +194,18 @@ describe('Bookings API with PostgreSQL', () => {
       body: { tickets: 1 },
     });
     expect(created.status).toBe(201);
-    const booking = (await created.json()) as { id: string };
+    const booking = (await created.json()) as {
+      id: string;
+      event: { name: string; venue: string; category: string; startsAt: string };
+    };
+    expect(booking.event).toEqual(
+      expect.objectContaining({
+        name: 'Concurrency Test Event',
+        venue: 'Test Hall',
+        category: 'Test',
+        startsAt: expect.any(String),
+      }),
+    );
 
     const cancellations = await Promise.all([
       request(`/bookings/${booking.id}/cancel`, userIds[0], {
@@ -166,6 +217,14 @@ describe('Bookings API with PostgreSQL', () => {
     ]);
 
     expect(cancellations.filter(isSuccessful)).toHaveLength(1);
+    const successfulCancellation = cancellations.find(isSuccessful);
+    if (!successfulCancellation) {
+      throw new Error('Expected one successful cancellation response');
+    }
+    const cancelledBooking = (await successfulCancellation.json()) as {
+      event: typeof booking.event;
+    };
+    expect(cancelledBooking.event).toEqual(booking.event);
     expect(
       (await prisma.event.findUniqueOrThrow({ where: { id: eventId } }))
         .availableSeats,

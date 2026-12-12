@@ -248,6 +248,48 @@ describe('Bookings API', () => {
     expect(Number(storedBooking?.totalPrice)).toBe(59.97);
   });
 
+  it('includes event details in created and current-user booking responses', async () => {
+    eventsRepository.seed(
+      testEvent(firstEventId, {
+        name: 'Jazz Evening',
+        venue: 'Grand Hall',
+        category: 'Music',
+        startsAt: '2099-05-10T18:00:00.000Z',
+      }),
+    );
+
+    const created = await book(firstEventId, 2);
+    const booking = (await responseBody(created)) as {
+      id: string;
+      event?: {
+        name: string;
+        venue: string;
+        category: string;
+        startsAt: string;
+      };
+    };
+    const expectedEvent = {
+      name: 'Jazz Evening',
+      venue: 'Grand Hall',
+      category: 'Music',
+      startsAt: '2099-05-10T18:00:00.000Z',
+    };
+
+    expect(created.status).toBe(201);
+    expect(booking.event).toEqual(expectedEvent);
+
+    const response = await request('/bookings/me');
+    const bookings = (await responseBody(response)) as Array<{
+      id: string;
+      event?: typeof expectedEvent;
+    }>;
+
+    expect(response.status).toBe(200);
+    expect(bookings.find(({ id }) => id === booking.id)?.event).toEqual(
+      expectedEvent,
+    );
+  });
+
   it('allows only one of two simultaneous bookings for the last seat', async () => {
     eventsRepository.seed(testEvent(firstEventId, { availableSeats: 1 }));
 

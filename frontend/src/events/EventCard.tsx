@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { formatInr } from '../lib/currency'
 import type { EventView } from './types'
 import { getAvailabilityBadge } from './availability'
 
@@ -10,10 +12,38 @@ const artworkPalettes = [
 
 interface EventCardProps {
   event: EventView
+  onBook: (event: EventView) => void
+  booking?: boolean
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({
+  event,
+  onBook,
+  booking = false,
+}: EventCardProps) {
   const startsAt = new Date(event.startsAt)
+  const startsAtTimestamp = startsAt.getTime()
+  const [now, setNow] = useState(Date.now)
+  const eventStarted = startsAtTimestamp <= now
+
+  useEffect(() => {
+    let timeout: number
+    const updateTime = () => {
+      const delay = startsAtTimestamp - Date.now()
+      if (delay <= 0) {
+        setNow(Date.now())
+        return
+      }
+      timeout = window.setTimeout(
+        updateTime,
+        Math.min(delay, 2_147_483_647),
+      )
+    }
+
+    updateTime()
+    return () => window.clearTimeout(timeout)
+  }, [startsAtTimestamp])
+
   const month = new Intl.DateTimeFormat('en-US', { month: 'short' })
     .format(startsAt)
     .toUpperCase()
@@ -34,10 +64,6 @@ export function EventCard({ event }: EventCardProps) {
         artworkPalettes.length
     ]
   const availability = getAvailabilityBadge(event.availableSeats)
-  const formattedPrice = `₹${new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(event.ticketPrice)}`
 
   return (
     <article className="group overflow-hidden rounded-[1.4rem] border border-[#e7e2d9] bg-[#fffdf8] shadow-[0_8px_24px_rgba(37,54,43,0.045)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(37,54,43,0.12)]">
@@ -102,7 +128,7 @@ export function EventCard({ event }: EventCardProps) {
               Ticket price
             </p>
             <p className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#173b35]">
-              {formattedPrice}
+              {formatInr(event.ticketPrice)}
               <span className="ml-1 text-xs font-medium tracking-normal text-[#758178]">
                 / ticket
               </span>
@@ -116,6 +142,14 @@ export function EventCard({ event }: EventCardProps) {
             {event.availableSeats} seats left
           </p>
         </div>
+        <button
+          className="focus-ring mt-5 w-full rounded-xl bg-[#173b35] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#245247] disabled:cursor-not-allowed disabled:bg-[#a8b0a7]"
+          disabled={event.availableSeats === 0 || eventStarted || booking}
+          onClick={() => onBook(event)}
+          type="button"
+        >
+          {booking ? 'Booking...' : 'Book'}
+        </button>
       </div>
     </article>
   )

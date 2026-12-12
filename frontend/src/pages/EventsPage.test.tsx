@@ -70,14 +70,24 @@ describe('EventsPage', () => {
           ticketPrice: 90,
           availableSeats: 0,
         },
+        {
+          ...event,
+          id: 'event-3',
+          name: 'Yesterday at the Hall',
+          startsAt: '2000-04-04T20:00:00.000Z',
+        },
       ]),
     )
 
     expect(await screen.findByText('The Lantern Sessions')).toBeInTheDocument()
-    expect(screen.getByText('Grand Hall')).toBeInTheDocument()
-    expect(screen.getByText('₹75.50')).toBeInTheDocument()
-    expect(screen.getByText('Only 4 seats left')).toBeInTheDocument()
+    expect(screen.getAllByText('Grand Hall')).toHaveLength(2)
+    expect(screen.getAllByText('₹75.50')).toHaveLength(2)
+    expect(screen.getAllByText('Only 4 seats left')).toHaveLength(2)
     expect(screen.getByText('Sold out')).toBeInTheDocument()
+    const bookButtons = screen.getAllByRole('button', { name: 'Book' })
+    expect(bookButtons[0]).toBeEnabled()
+    expect(bookButtons[1]).toBeDisabled()
+    expect(bookButtons[2]).toBeDisabled()
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/events',
       expect.objectContaining({ method: 'GET' }),
@@ -173,5 +183,77 @@ describe('EventsPage', () => {
 
     expect(await screen.findByText('The good stuff awaits.')).toBeInTheDocument()
     expect(window.localStorage.getItem('encore.accessToken')).toBeNull()
+  })
+
+  it('confirms a ticket count, shows the total, books and refreshes seat counts', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([event]))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          id: 'booking-1',
+          userId: 'user-1',
+          eventId: event.id,
+          ticketCount: 3,
+          totalPrice: '226.50',
+          bookedAt: '2026-12-12T10:00:00.000Z',
+          status: 'CONFIRMED',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...event, availableSeats: 1 }]),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    renderProtectedEventsPage()
+    await screen.findByText('The Lantern Sessions')
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Book' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Number of tickets'), {
+      target: { value: '3' },
+    })
+    expect(screen.getByText('₹226.50')).toBeInTheDocument()
+    expect(
+      screen.getByText('Confirm booking of 3 tickets?'),
+    ).toBeInTheDocument()
+
+    await userEvent.setup().click(
+      screen.getByRole('button', { name: 'Confirm booking' }),
+    )
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      `/api/events/${event.id}/book`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ tickets: 3 }),
+      }),
+    )
+    expect(await screen.findByText('1 seats left')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows the server booking error without closing the confirmation dialog', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse([event]))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { statusCode: 409, message: 'Not enough available seats' },
+          409,
+        ),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    renderProtectedEventsPage()
+    await screen.findByText('The Lantern Sessions')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Book' }))
+    await userEvent.setup().click(
+      screen.getByRole('button', { name: 'Confirm booking' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Not enough available seats',
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })
