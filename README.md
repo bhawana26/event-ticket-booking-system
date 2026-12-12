@@ -236,6 +236,20 @@ The normal frontend checks are `npm run lint`, `npm test`, and `npm run build`.
 ## My AI Usage
 
 - GitHub Copilot
-- claude
 
-**My reflection:** _[Add your reflection here.]_
+**My reflection:**
+**Tools**
+- **GitHub Copilot (VS Code):** generated most of the code and tests, and helped debug.
+
+**How I worked**
+For each backend feature, I asked for failing tests first, then the implementation. I ran the commands and committed each step.
+
+**What went wrong and was fixed**
+- The first database schema was missing required fields, which we caught by checking it against the brief.
+- Editing an already applied migration (on Claude's advice) caused a registration error. An additive migration fixed it.
+- Copilot added a test-only switch to the app code, which was removed.
+- Tests passed while the real app had a doubled `/api` route, found by calling the running API.
+
+**Reflection**
+AI made me much faster, especially with NestJS and React, which were new to me. It also made mistakes, so passing tests were not enough: I had to run the real app and check the results.
+
