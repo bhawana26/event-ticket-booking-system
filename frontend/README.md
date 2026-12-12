@@ -1,10 +1,13 @@
 # Encore frontend
 
-The React, TypeScript, Vite, and Tailwind app currently contains account
-registration, sign-in, client-side sign-out, and a protected landing page.
+The React, TypeScript, Vite, and Tailwind app contains account registration,
+sign-in, client-side sign-out, and a protected upcoming-events page.
 Registration calls `POST /api/auth/register`; sign-in calls
 `POST /api/auth/login` and stores its `accessToken` in local storage. The
-shared API client attaches that token as a bearer token.
+shared API client attaches that token as a bearer token. The events page uses
+`GET /api/events` and `GET /api/events/search` with the backend's name, venue,
+category, date, and price query fields. Expired sessions are cleared and sent
+back to sign-in. Booking and admin screens are not included yet.
 
 ## Local development
 

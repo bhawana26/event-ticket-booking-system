@@ -19,7 +19,8 @@
     "test:cov": "jest --coverage",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "user:promote-admin": "ts-node scripts/promote-admin.ts"
+    "user:promote-admin": "ts-node scripts/promote-admin.ts",
+    "seed:events": "ts-node scripts/seed-events.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

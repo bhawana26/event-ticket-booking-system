@@ -82,8 +82,11 @@ function extractErrorMessage(payload: unknown): string {
 
 export const apiClient = {
   request,
-  get<T>(path: string): Promise<T> {
-    return request<T>(path)
+  get<T>(
+    path: string,
+    options: Omit<RequestInit, 'method' | 'body'> = {},
+  ): Promise<T> {
+    return request<T>(path, { ...options, method: 'GET' })
   },
   post<T>(path: string, body: unknown): Promise<T> {
     return request<T>(path, {
