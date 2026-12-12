@@ -7,6 +7,8 @@ import { JwtTokenService } from './auth/jwt-token.service';
 import { AdminOnlyGuard } from './events/admin-only.guard';
 import { EventsController } from './events/events.controller';
 import { EventsService } from './events/events.service';
+import { EVENT_REPOSITORY } from './events/events.repository';
+import { PrismaEventsRepository } from './events/prisma-events.repository';
 import { PrismaUserRepository } from './auth/prisma-user.repository';
 import {
 	AuthService,
@@ -24,6 +26,8 @@ import { PrismaService } from './prisma/prisma.service';
 		JwtAuthGuard,
 		AdminOnlyGuard,
 		EventsService,
+		PrismaEventsRepository,
+		{ provide: EVENT_REPOSITORY, useExisting: PrismaEventsRepository },
 		PrismaService,
 		PrismaUserRepository,
 		{ provide: USER_REPOSITORY, useExisting: PrismaUserRepository },

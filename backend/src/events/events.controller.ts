@@ -12,7 +12,8 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AdminOnlyGuard } from './admin-only.guard';
 import { CreateEventDto, SearchEventsDto } from './event.dto';
-import { EventView, EventsService } from './events.service';
+import { EventView } from './events.repository';
+import { EventsService } from './events.service';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)

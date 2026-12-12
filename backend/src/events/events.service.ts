@@ -1,46 +1,84 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateEventDto, SearchEventsDto } from './event.dto';
-
-export interface EventView {
-  id: string;
-  code: string;
-  name: string;
-  venue: string;
-  category: string;
-  ticketPrice: number;
-  availableSeats: number;
-  startsAt: string;
-}
+import { EVENT_REPOSITORY, EventRepository, EventView } from './events.repository';
 
 @Injectable()
 export class EventsService {
-  create(input: CreateEventDto): Promise<EventView> {
-    void input;
-    return undefined as unknown as Promise<EventView>;
+  constructor(
+    @Inject(EVENT_REPOSITORY) private readonly events: EventRepository,
+  ) {}
+
+  async create(input: CreateEventDto): Promise<EventView> {
+    try {
+      return await this.events.create(input);
+    } catch (error) {
+      if (getPrismaCode(error) === 'P2002') {
+        throw new ConflictException('Event code already exists');
+      }
+      throw error;
+    }
   }
 
-  update(id: string, input: CreateEventDto): Promise<EventView> {
-    void id;
-    void input;
-    return undefined as unknown as Promise<EventView>;
+  async update(id: string, input: CreateEventDto): Promise<EventView> {
+    try {
+      return await this.events.update(id, input);
+    } catch (error) {
+      const code = getPrismaCode(error);
+      if (code === 'P2002') {
+        throw new ConflictException('Event code already exists');
+      }
+      if (code === 'P2025') {
+        throw new NotFoundException('Event not found');
+      }
+      throw error;
+    }
   }
 
-  delete(id: string): Promise<void> {
-    void id;
-    return undefined as unknown as Promise<void>;
+  async delete(id: string): Promise<void> {
+    try {
+      await this.events.delete(id);
+    } catch (error) {
+      const code = getPrismaCode(error);
+      if (code === 'P2003') {
+        throw new ConflictException('Event has bookings and cannot be deleted');
+      }
+      if (code === 'P2025') {
+        throw new NotFoundException('Event not found');
+      }
+      throw error;
+    }
   }
 
   findUpcoming(): Promise<EventView[]> {
-    return undefined as unknown as Promise<EventView[]>;
+    return this.events.findUpcoming();
   }
 
   search(query: SearchEventsDto): Promise<EventView[]> {
-    void query;
-    return undefined as unknown as Promise<EventView[]>;
+    return this.events.search(query);
   }
 
-  findById(id: string): Promise<EventView> {
-    void id;
-    return undefined as unknown as Promise<EventView>;
+  async findById(id: string): Promise<EventView> {
+    const event = await this.events.findById(id);
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return event;
   }
+}
+
+function getPrismaCode(error: unknown): string | undefined {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string'
+  ) {
+    return error.code;
+  }
+  return undefined;
 }

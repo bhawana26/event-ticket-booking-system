@@ -7,6 +7,8 @@ import { configureApp } from '../configure-app';
 import { PrismaService } from '../prisma/prisma.service';
 import { USER_REPOSITORY } from '../auth/auth.service';
 import { InMemoryUserRepository } from '../auth/in-memory-user.repository';
+import { EVENT_REPOSITORY, EventView } from './events.repository';
+import { InMemoryEventsRepository } from './in-memory-events.repository';
 
 describe('Events API', () => {
   let app: INestApplication;
@@ -18,6 +20,8 @@ describe('Events API', () => {
     })
       .overrideProvider(USER_REPOSITORY)
       .useClass(InMemoryUserRepository)
+      .overrideProvider(EVENT_REPOSITORY)
+      .useClass(InMemoryEventsRepository)
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
@@ -28,10 +32,17 @@ describe('Events API', () => {
 
     const address = app.getHttpServer().address() as AddressInfo;
     endpoint = `http://127.0.0.1:${address.port}/api/events`;
+    eventsRepository = app.get(EVENT_REPOSITORY) as InMemoryEventsRepository;
   });
+
+  let eventsRepository: InMemoryEventsRepository;
 
   afterAll(async () => {
     await app.close();
+  });
+
+  beforeEach(() => {
+    eventsRepository.reset();
   });
 
   function jwtSecret(): string {
@@ -169,6 +180,7 @@ describe('Events API', () => {
   });
 
   it('returns only upcoming events from GET /api/events', async () => {
+    eventsRepository.seed(testEvent('upcoming-event-id'));
     const response = await request('');
     const events = await responseBody(response);
 
@@ -191,6 +203,7 @@ describe('Events API', () => {
       '?name=Jazz&venue=Grand%20Hall&category=Music&startDate=2099-05-01T00%3A00%3A00.000Z&endDate=2099-05-31T23%3A59%3A59.000Z&minPrice=50&maxPrice=100',
     ],
   ])('search filters by %s', async (_label, query) => {
+    eventsRepository.seed(testEvent('search-event-id'));
     const response = await request(`/search${query}`);
     const events = await responseBody(response);
 
@@ -212,10 +225,15 @@ describe('Events API', () => {
   });
 
   it('returns 409 when deleting an event that has bookings', async () => {
+    eventsRepository.seed(testEvent('00000000-0000-4000-8000-000000000002'), 1);
     const response = await request('/00000000-0000-4000-8000-000000000002', {
       method: 'DELETE',
     });
 
     expect(response.status).toBe(409);
   });
+
+  function testEvent(id: string): EventView {
+    return { id, ...validEvent };
+  }
 });
