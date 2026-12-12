@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
 export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
@@ -6,7 +6,6 @@ export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
 export interface RegisterInput {
   email: string;
   password: string;
-  role?: string;
 }
 
 export interface CreateUserInput {
@@ -32,15 +31,43 @@ export interface PasswordHasher {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(PASSWORD_HASHER) private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async register(input: RegisterInput): Promise<StoredUser> {
-    void input;
-    void this.users;
-    void this.passwordHasher;
-    return undefined as unknown as StoredUser;
+    const email = input.email.trim().toLowerCase();
+
+    try {
+      const passwordHash = await this.passwordHasher.hash(input.password);
+      return await this.users.create({ email, passwordHash, role: 'USER' });
+    } catch (error) {
+      const code = getErrorCode(error);
+
+      if (code === 'P2002') {
+        throw new ConflictException('Email is already registered');
+      }
+
+      this.logger.error(
+        `Unexpected user registration failure${code ? ` (${code})` : ''}`,
+      );
+      throw error;
+    }
   }
+}
+
+function getErrorCode(error: unknown): string | undefined {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string'
+  ) {
+    return error.code;
+  }
+
+  return undefined;
 }

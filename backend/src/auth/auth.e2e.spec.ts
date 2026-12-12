@@ -2,7 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AddressInfo } from 'node:net';
 import { AppModule } from '../app.module';
-import { AuthService } from './auth.service';
+import { AuthService, USER_REPOSITORY } from './auth.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { InMemoryUserRepository } from './in-memory-user.repository';
 
 describe('POST /api/auth/register', () => {
   let app: INestApplication;
@@ -11,7 +13,12 @@ describe('POST /api/auth/register', () => {
   beforeAll(async () => {
     const testingModule: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(USER_REPOSITORY)
+      .useClass(InMemoryUserRepository)
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
 
     app = testingModule.createNestApplication();
     await app.listen(0);
